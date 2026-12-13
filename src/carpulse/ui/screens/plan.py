@@ -11,18 +11,18 @@ from ...models import MaintenanceTask, Status
 from .. import theme as t
 from .. import widgets as w
 from ..app import Screen
+from .vehicle import back_row
 
 GROUPS = [(Status.SERVICE, "Due now"), (Status.WATCH, "Coming soon"), (Status.GOOD, "Later")]
 
 
 class PlanScreen(Screen):
-    tab = 2
+    tab = 1
 
     def build(self) -> ft.Control:
         p = self.app.profile
         plan = self.app.plan()
-        items: list[ft.Control] = [ft.Column([
-            w.text("Maintenance plan", 26, ft.FontWeight.W_800),
+        items: list[ft.Control] = [back_row("Maintenance plan", self._back), ft.Column([
             w.text(f"Based on {u.km(p.odometer_km)} and about {u.num(p.km_per_week)} km per week"
                    + (" plus your latest check." if self.app.store.latest else "."), 14, color=t.MUTED),
         ], spacing=2)]
@@ -39,6 +39,10 @@ class PlanScreen(Screen):
         self.items = w.reveal(items, dy=0.06)
         return ft.ListView(self.items, spacing=12, expand=True,
                            padding=ft.Padding.symmetric(horizontal=t.GUTTER, vertical=14))
+
+    def _back(self, e=None):
+        from .health import HealthScreen
+        self.app.go(HealthScreen)
 
     def _count(self, status: Status, label: str, n: int) -> ft.Control:
         return ft.Container(ft.Column([

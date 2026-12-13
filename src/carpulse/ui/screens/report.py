@@ -10,6 +10,7 @@ from ...models import ComponentResult, Report, Status
 from .. import theme as t
 from .. import widgets as w
 from ..app import Screen
+from .vehicle import back_row
 
 SERIES_INFO = {
     "speed_kmh": ("Speed", "km/h", None),
@@ -144,7 +145,7 @@ class ReportScreen(Screen):
                     self._stat("TIMER_ROUNDED", u.duration(r.duration_s), "Duration")], spacing=10),
         ], spacing=10)
 
-        items: list[ft.Control] = [hero, chips, stats]
+        items: list[ft.Control] = [back_row("Health report", self._back), hero, chips, stats]
         if r.trouble_codes:
             items.append(w.card(ft.Column(
                 [ft.Row([ft.Icon(ft.Icons.ERROR_OUTLINE_ROUNDED, color=t.DANGER),
@@ -182,6 +183,10 @@ class ReportScreen(Screen):
         await w.play_reveal(getattr(self, "items", []), 0.045)
         if self.kwargs.get("fresh"):
             self.app.toast("Report saved. Tap any component for details.", "TASK_ALT_ROUNDED")
+
+    def _back(self, e=None):
+        from .health import HealthScreen
+        self.app.go(HealthScreen)
 
     def _go_plan(self, e):
         from .plan import PlanScreen

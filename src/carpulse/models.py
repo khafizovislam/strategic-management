@@ -40,6 +40,8 @@ class VehicleProfile:
     odometer_km: int = 80_000
     km_per_week: int = 250
     battery_installed: str = ""  # ISO date, "" if unknown
+    power_hp: int = 150  # for track performance
+    weight_kg: int = 1300
     service_log: dict[str, ServiceRecord] = field(default_factory=dict)
 
     @property

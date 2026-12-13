@@ -9,7 +9,7 @@ from ...models import Report
 from .. import theme as t
 from .. import widgets as w
 from ..app import Screen
-from .home import counts_line
+from .health import counts_line
 
 
 class HistoryScreen(Screen):
@@ -17,11 +17,24 @@ class HistoryScreen(Screen):
 
     def build(self) -> ft.Control:
         reports = self.app.store.reports
+        sessions = self.app.store.sessions
+        self.mode = self.kwargs.get("mode", "health")
+        switch = ft.SegmentedButton(
+            segments=[ft.Segment(value="health", label=ft.Text(f"Health checks ({len(reports)})", size=13)),
+                      ft.Segment(value="track", label=ft.Text(f"Track ({len(sessions)})", size=13))],
+            selected=[self.mode], allow_empty_selection=False, show_selected_icon=False, expand=True,
+            on_change=lambda e: self.app.go(HistoryScreen, mode=e.control.selected[0]),
+            style=ft.ButtonStyle(
+                bgcolor={ft.ControlState.SELECTED: "#EEF0FF", ft.ControlState.DEFAULT: t.CARD},
+                color={ft.ControlState.SELECTED: t.PRIMARY, ft.ControlState.DEFAULT: t.MUTED},
+                side=ft.BorderSide(1, t.BORDER), shape=ft.RoundedRectangleBorder(radius=14)),
+        )
         items: list[ft.Control] = [ft.Column([
             w.text("History", 26, ft.FontWeight.W_800),
-            w.text(f"{len(reports)} check{'s' if len(reports) != 1 else ''} saved on this device",
-                   14, color=t.MUTED),
-        ], spacing=2)]
+            w.text("Everything is saved on this device", 14, color=t.MUTED),
+        ], spacing=2), ft.Row([switch])]
+        if self.mode == "track":
+            return self._track(items, sessions)
 
         if len(reports) >= 2:
             scores = [r.overall for r in reversed(reports)]
@@ -43,6 +56,21 @@ class HistoryScreen(Screen):
             ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10), padding=28))
 
         items += [self._row(r) for r in reports]
+        items.append(ft.Container(height=12))
+        self.items = w.reveal(items, dy=0.06)
+        return ft.ListView(self.items, spacing=12, expand=True,
+                           padding=ft.Padding.symmetric(horizontal=t.GUTTER, vertical=14))
+
+    def _track(self, items: list[ft.Control], sessions) -> ft.Control:
+        from .track import session_row
+        if not sessions:
+            items.append(w.card(ft.Column([
+                w.icon_badge("SPORTS_SCORE_ROUNDED", t.RACE, t.RACE_SOFT, 56),
+                w.text("No track sessions yet", 17, ft.FontWeight.W_700),
+                w.text("Drive (or simulate) a few laps in Track mode and they will show up here.",
+                       14, color=t.MUTED, text_align=ft.TextAlign.CENTER),
+            ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10), padding=28))
+        items += [session_row(self.app, x) for x in sessions]
         items.append(ft.Container(height=12))
         self.items = w.reveal(items, dy=0.06)
         return ft.ListView(self.items, spacing=12, expand=True,

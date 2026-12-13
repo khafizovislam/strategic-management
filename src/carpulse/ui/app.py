@@ -11,8 +11,8 @@ from . import theme as t
 
 TABS = [
     ("Home", "HOME_OUTLINED", "HOME_ROUNDED"),
-    ("Report", "ASSESSMENT_OUTLINED", "ASSESSMENT_ROUNDED"),
-    ("Plan", "BUILD_CIRCLE_OUTLINED", "BUILD_CIRCLE_ROUNDED"),
+    ("Health", "MONITOR_HEART_OUTLINED", "MONITOR_HEART_ROUNDED"),
+    ("Track", "SPORTS_SCORE_OUTLINED", "SPORTS_SCORE_ROUNDED"),
     ("History", "HISTORY_OUTLINED", "HISTORY_ROUNDED"),
 ]
 
@@ -118,11 +118,8 @@ class CarPulseApp:
             screen.dispose()  # window/session already closed
 
     def _on_tab(self, e) -> None:
-        from .screens import HistoryScreen, HomeScreen, PlanScreen, ReportScreen
-        target = [HomeScreen, ReportScreen, PlanScreen, HistoryScreen][e.control.selected_index]
-        if target is ReportScreen:
-            self.current_report = self.current_report or self.store.latest
-        self.go(target)
+        from .screens import HealthScreen, HistoryScreen, HomeScreen, TrackScreen
+        self.go([HomeScreen, HealthScreen, TrackScreen, HistoryScreen][e.control.selected_index])
 
     def toast(self, message: str, icon_name: str = "CHECK_CIRCLE_ROUNDED") -> None:
         self.page.show_dialog(ft.SnackBar(

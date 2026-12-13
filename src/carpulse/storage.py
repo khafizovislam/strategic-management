@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from .models import Report, ServiceRecord, VehicleProfile
+from .track.models import TrackSession
 
 MAX_REPORTS = 30
 
@@ -24,6 +25,7 @@ class Store:
         self.path = path or data_dir() / "carpulse.json"
         self.profile: VehicleProfile | None = None
         self.reports: list[Report] = []
+        self.sessions: list[TrackSession] = []
         self.load()
 
     def load(self) -> None:
@@ -34,6 +36,7 @@ class Store:
             if raw.get("profile"):
                 self.profile = VehicleProfile.from_dict(raw["profile"])
             self.reports = [Report.from_dict(r) for r in raw.get("reports", [])]
+            self.sessions = [TrackSession.from_dict(x) for x in raw.get("sessions", [])]
         except (ValueError, KeyError, TypeError):
             # Corrupt or old-format file: keep a backup and start fresh.
             self.path.replace(self.path.with_suffix(".bak"))
@@ -42,6 +45,7 @@ class Store:
         data = {
             "profile": self.profile.to_dict() if self.profile else None,
             "reports": [r.to_dict() for r in self.reports[:MAX_REPORTS]],
+            "sessions": [x.to_dict() for x in self.sessions[:MAX_REPORTS]],
         }
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -54,6 +58,14 @@ class Store:
     def add_report(self, report: Report) -> None:
         self.reports.insert(0, report)
         self.save()
+
+    def add_session(self, session: TrackSession) -> None:
+        self.sessions.insert(0, session)
+        self.save()
+
+    def best_session(self, track_id: str) -> TrackSession | None:
+        mine = [x for x in self.sessions if x.track_id == track_id]
+        return min(mine, key=lambda x: x.best.time_s) if mine else None
 
     def set_profile(self, profile: VehicleProfile) -> None:
         self.profile = profile
@@ -69,5 +81,6 @@ class Store:
     def reset(self) -> None:
         self.profile = None
         self.reports = []
+        self.sessions = []
         if self.path.exists():
             self.path.unlink()

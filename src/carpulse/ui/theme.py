@@ -71,3 +71,14 @@ def apply(page: ft.Page) -> None:
             linux=ft.PageTransitionTheme.CUPERTINO,
         ),
     )
+
+# Track performance uses a warm racing palette so the two features are easy to tell apart.
+RACE = "#EA580C"
+RACE_DARK = "#C2410C"
+RACE_SOFT = "#FFF1E7"
+RACE_GRADIENT = ft.LinearGradient(
+    begin=ft.Alignment(-1, -1), end=ft.Alignment(1, 1), colors=["#F97316", "#E11D48"]
+)
+RACE_SHADOW = [ft.BoxShadow(blur_radius=30, spread_radius=-4, color=ft.Colors.with_opacity(0.30, "#E11D48"),
+                             offset=ft.Offset(0, 12))]
+BEST = "#9333EA"  # purple for the best lap / sector, as on timing screens

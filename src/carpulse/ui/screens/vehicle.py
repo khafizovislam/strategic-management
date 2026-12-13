@@ -58,6 +58,8 @@ class VehicleForm:
         self.oil_date = _field("Oil change date", _dmy(oil.date) if oil and not oil.estimated else "",
                                "dd.mm.yyyy")
         self.battery = _field("Battery age", battery_age, "optional", number=True, suffix="years")
+        self.power = _field("Power", str(p.power_hp), "150", number=True, suffix="hp")
+        self.weight = _field("Weight", str(p.weight_kg), "1300", number=True, suffix="kg")
         self.error = w.text("", 13, color=t.DANGER, visible=False)
 
     def controls(self) -> list[ft.Control]:
@@ -67,6 +69,7 @@ class VehicleForm:
             group("Your car", [ft.Row([self.make, self.model], spacing=10),
                                ft.Row([self.year, self.engine], spacing=10), self.fuel]),
             group("Usage", [self.odometer, self.weekly]),
+            group("Performance (for track mode)", [ft.Row([self.power, self.weight], spacing=10)]),
             group("Service history", [ft.Row([self.oil_km, self.oil_date], spacing=10), self.battery,
                                       w.text("Leave blank if you don't know. CarPulse will estimate.",
                                              12, color=t.MUTED)]),
@@ -106,7 +109,12 @@ class VehicleForm:
                 year=num(self.year), fuel=self.fuel.value or "petrol",
                 engine_l=num(self.engine, float), odometer_km=num(self.odometer),
                 km_per_week=num(self.weekly), battery_installed=installed, service_log=log,
+                power_hp=num(self.power), weight_kg=num(self.weight),
             )
+            if not 40 <= profile.power_hp <= 1500:
+                raise ValueError("Power should be between 40 and 1500 hp.")
+            if not 500 <= profile.weight_kg <= 4000:
+                raise ValueError("Weight should be between 500 and 4000 kg.")
             if not 0.6 <= profile.engine_l <= 8:
                 raise ValueError("Engine size should be between 0.6 and 8 litres.")
             self.error.visible = False
@@ -216,3 +224,13 @@ def header(title: str, on_back, subtitle: str | None = None,
         row.append(trailing)
     return ft.Container(ft.Row(row, spacing=14),
                         padding=ft.Padding.only(left=t.GUTTER, right=t.GUTTER, top=12, bottom=8))
+
+
+def back_row(title: str, on_back) -> ft.Control:
+    """Compact back arrow + title used at the top of scrolling sub-pages."""
+    return ft.Row([
+        ft.Container(ft.Icon(ft.Icons.ARROW_BACK_ROUNDED, color=t.TEXT, size=20), width=40, height=40,
+                     border_radius=13, bgcolor=t.CARD, alignment=ft.Alignment.CENTER,
+                     on_click=on_back, shadow=t.SOFT_SHADOW),
+        w.text(title, 20, ft.FontWeight.W_800),
+    ], spacing=12)

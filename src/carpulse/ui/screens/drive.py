@@ -85,8 +85,8 @@ class TestSetupScreen(Screen):
         self.speed = e.control.selected[0]
 
     def back(self, e=None):
-        from .home import HomeScreen
-        self.app.go(HomeScreen)
+        from .health import HealthScreen
+        self.app.go(HealthScreen)
 
     def start(self, e):
         self.app.go(DriveScreen, scenario=self.selected, speedup=float(self.speed))
@@ -291,8 +291,8 @@ class DriveScreen(Screen):
         def stop(_):
             self.page.pop_dialog()
             self.cancelled = True
-            from .home import HomeScreen
-            self.app.go(HomeScreen)
+            from .health import HealthScreen
+            self.app.go(HealthScreen)
 
         self.page.show_dialog(ft.AlertDialog(
             title=ft.Text("Stop the drive?"),

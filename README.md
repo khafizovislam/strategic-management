@@ -1,8 +1,10 @@
 # CarPulse
 
-Check your car's health with one 5-minute drive.
+Check your car's health with one 5-minute drive, or time your laps on track.
 
-CarPulse reads your car's sensors through an OBD adapter, analyses a short drive and gives you:
+The home screen offers two modes: **Maintenance check** and **Track performance**.
+
+CarPulse reads your car's sensors through an OBD adapter. A maintenance check analyses a short drive and gives you:
 
 - an overall **health score**
 - the **condition of each key component**, with a plain-language explanation
@@ -65,6 +67,20 @@ Your vehicle and reports are saved in `%USERPROFILE%\.carpulse\carpulse.json`. D
 
 Healthy car, weak battery, failing alternator, thermostat stuck open, cooling problem, vacuum leak, dirty air-flow sensor, misfiring cylinder, worn catalytic converter, or **Surprise me** (one or two random faults, revealed in the report). The drive can run in real time (5 min), fast (30 s) or instant (5 s).
 
+## Track performance
+
+Pick a circuit (**Nürburgring GP-Strecke**, **Spa-Francorchamps** or **Brno**), drive your laps, and CarPulse gives you:
+
+- **Live:** car position on the map, running lap time, live delta to your best lap, speed, gear, RPM, throttle and braking, and the corner you are in
+- **Lap times** with three sectors per lap (best lap and best sectors in purple), top and average speed
+- **Pace:** your best lap as a percentage of what your car could do at the grip limit (computed from the power and weight set on the vehicle screen), plus your theoretical best from your best corners
+- **Corner by corner:** braking point (metres before turn-in), entry, apex and exit speed, distance to full throttle after the apex, peak braking and cornering g, and time lost, each compared with the car's limit, with per-lap times and coaching tips
+- A **speed map** of the circuit and a speed trace against the car's limit
+
+For now the laps are simulated: choose a driver (novice, club racer, pro), 1/3/5 laps and real time, 10× or instant. A real session will use OBD speed, RPM and throttle with the phone's GPS for position.
+
+> Circuit layouts are simplified from public track maps: corner order, names and character match the real circuits, exact radii are approximate.
+
 ## Project layout
 
 ```
@@ -81,8 +97,13 @@ src/
     │   ├── components.py   one scoring rule per component
     │   ├── maintenance.py  service intervals and the maintenance plan
     │   └── engine.py       turns a drive into a report
+    ├── track/
+    │   ├── tracks.py       the three circuits and their geometry
+    │   ├── physics.py      lap-time model of your car at the grip limit
+    │   ├── simulator.py    simulated driver for track sessions
+    │   └── analysis.py     laps, sectors and corner-by-corner analysis
     └── ui/                 Flet screens, theme and animated widgets
-tests/                      every scenario is checked to be detected correctly
+tests/                      health scenarios and track analysis are checked automatically
 ```
 
 ## Roadmap
