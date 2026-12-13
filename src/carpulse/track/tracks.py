@@ -85,27 +85,40 @@ TRACKS: dict[str, TrackDef] = {t.id: t for t in [
         ),
     ),
     TrackDef(
-        "spa", "Circuit de Spa-Francorchamps", "Spa", "Belgium", 7004,
-        (
-            260.0,
-            C("La Source", 165, 17, "1"),
-            480.0, C("Eau Rouge", -35, 110, "2"), 20.0, C("Raidillon", 55, 140, "3"),
-            30.0, C("Raidillon", -25, 200, "4"),
-            620.0, C("Kemmel kink", 18, 600, ""), 380.0,
-            C("Les Combes", 70, 40, "5"), 30.0, C("Les Combes", -75, 38, "6"),
-            120.0, C("Malmedy", 90, 55, "7"),
-            260.0, C("Bruxelles", 160, 28, "8"),
-            110.0, C("Speaker's Corner", -80, 50, "9"),
-            360.0, C("Pouhon", -85, 105, "10"), 60.0, C("Pouhon", -80, 115, "10"),
-            230.0, C("Les Fagnes", 60, 60, "11"), 40.0, C("Les Fagnes", -40, 70, "12"),
-            170.0, C("Campus", 85, 65, "13"),
-            110.0, C("Stavelot", 60, 85, "14"), 40.0, C("Stavelot", 45, 90, "15"),
-            420.0, C("Paul Frère", 22, 300, "16"),
-            380.0, C("Blanchimont", -45, 330, "17"),
-            480.0, C("Bus Stop", 70, 24, "18"), 25.0, C("Bus Stop", -75, 24, "19"),
-            60.0,
+        "spa", "Circuit de Spa-Francorchamps", "Spa", "Belgium", 7004, (),
+        (0.27, 0.73),
+        # traced from the official circuit map
+        path=(
+            (265, 635), (200, 673), (120, 720), (50, 760), (22, 777), (9, 782), (10, 768),
+            (25, 730), (45, 690), (75, 630), (110, 580), (150, 540), (205, 490), (250, 440),
+            (275, 395), (300, 368), (340, 352), (380, 343), (440, 300), (500, 255), (550, 217),
+            (610, 190), (700, 160), (800, 120), (900, 82), (1000, 42), (1050, 22), (1080, 20),
+            (1100, 32), (1120, 50), (1145, 57), (1175, 47), (1210, 37), (1240, 45), (1265, 75),
+            (1300, 118), (1345, 170), (1385, 205), (1395, 225), (1388, 243), (1368, 250),
+            (1347, 237), (1320, 210), (1290, 178), (1268, 162), (1248, 160), (1225, 168),
+            (1150, 195), (1050, 228), (960, 252), (920, 265), (900, 285), (895, 320), (898, 360),
+            (912, 405), (940, 435), (985, 457), (1060, 478), (1150, 505), (1195, 520),
+            (1212, 540), (1213, 570), (1203, 610), (1203, 640), (1220, 665), (1280, 695),
+            (1340, 725), (1360, 752), (1350, 782), (1325, 820), (1300, 852), (1260, 866),
+            (1200, 858), (1120, 815), (1060, 768), (1000, 690), (950, 615), (910, 575),
+            (860, 552), (780, 525), (715, 512), (670, 520), (610, 548), (550, 578), (470, 602),
+            (400, 617), (365, 625), (352, 615), (350, 595), (345, 578), (335, 572), (318, 585),
+            (292, 607),
         ),
-        (0.27, 0.73), heading_deg=20,
+        marks=(
+            M("La Source", "1", ((9, 780),)),
+            M("Eau Rouge – Raidillon", "3–5", ((250, 440), (285, 378), (345, 350))),
+            M("Les Combes", "7–9", ((1083, 20), (1135, 55), (1215, 38))),
+            M("Bruxelles", "10", ((1392, 232),)),
+            M("Turn 11", "11", ((1250, 160),)),
+            M("Pouhon", "12", ((903, 283), (928, 428))),
+            M("Les Fagnes", "13", ((1207, 528),)),
+            M("Campus", "14", ((1203, 625),)),
+            M("Stavelot", "15", ((1360, 752),)),
+            M("Courbe Paul Frère", "16", ((1290, 858),)),
+            M("Blanchimont", "17", ((935, 600),)),
+            M("Bus Stop", "19–20", ((360, 624), (338, 573))),
+        ),
     ),
     TrackDef(
         "brno", "Automotodrom Brno", "Brno", "Czech Republic", 5403, (),
@@ -374,6 +387,24 @@ def _smooth(vals: list[float], half: int, passes: int = 2) -> list[float]:
     return vals
 
 
+def _limit(curv: list[float], kmax: float) -> list[float]:
+    """Cap curvature at kmax, spreading the excess to the neighbours so the corner
+    keeps its total angle (it just gets a little longer)."""
+    k = curv[:]
+    n = len(k)
+    for _ in range(2000):
+        over = [i for i in range(n) if abs(k[i]) > kmax * 1.0001]
+        if not over:
+            break
+        for i in over:
+            sign = 1 if k[i] > 0 else -1
+            excess = k[i] - sign * kmax
+            k[i] = sign * kmax
+            k[i - 1] += excess / 2
+            k[(i + 1) % n] += excess / 2
+    return k
+
+
 def _from_path(t: TrackDef) -> Geometry:
     """Geometry from a traced centre line. The drawing follows the trace; the physics uses
     its smoothed curvature (anything tighter than MIN_RADIUS is a tracing artefact)."""
@@ -396,7 +427,7 @@ def _from_path(t: TrackDef) -> Geometry:
     heading = [math.atan2(ys[(i + 1) % n] - ys[i], xs[(i + 1) % n] - xs[i]) for i in range(n)]
     raw = [(heading[(i + 1) % n] - heading[i] + math.pi) % (2 * math.pi) - math.pi for i in range(n)]
     curv = _smooth(raw, 4)
-    curv = [max(-1 / MIN_RADIUS, min(1 / MIN_RADIUS, v)) for v in curv]
+    curv = _limit(curv, 1 / MIN_RADIUS)
 
     def nearest(x: float, y: float) -> int:
         x, y = x * scale, y * scale

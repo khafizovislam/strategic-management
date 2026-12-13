@@ -79,7 +79,7 @@ Pick a circuit (**Nürburgring GP-Strecke**, **Spa-Francorchamps** or **Brno**),
 
 For now the laps are simulated: choose a driver (novice, club racer, pro), 1/3/5 laps and real time, 10× or instant. A real session will use OBD speed, RPM and throttle with the phone's GPS for position.
 
-> The Nürburgring and Brno layouts are traced from the official circuit maps; Spa is built from its corner list. Corner radii come from the maps, so they are close but not survey-exact.
+> All three layouts are traced from the official circuit maps. Corner radii come from the maps, so they are close but not survey-exact.
 
 ## Project layout
 

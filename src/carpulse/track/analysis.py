@@ -104,7 +104,8 @@ def corner_stat(tr: Trace, c: CornerInfo, geo: Geometry) -> CornerStat:
     # braking point: the fastest moment between the start of this section and the apex
     brake_j = max(range(apex_j + 1), key=lambda k: v[k])
     dropped = v[brake_j] - v_min
-    braking = dropped > 6
+    # slowing down well inside a long complex (e.g. a lift over Raidillon) is not a braking point
+    braking = dropped > 6 and s[brake_j] < c.start + 30
     brake_before = round(c.start - s[brake_j]) if braking else None
     entry = v[brake_j] if braking else v[0]
     max_brake = max(0.0, -min(acc[brake_j:apex_j + 1] or [0.0])) if braking else 0.0
