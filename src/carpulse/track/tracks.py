@@ -15,6 +15,7 @@ from functools import lru_cache
 
 
 TRACK_WIDTH = 11.0  # metres of usable width the racing line can use
+MIN_RADIUS = 14.0  # tightest corner radius a traced layout may have
 
 @dataclass(frozen=True)
 class C:
@@ -37,27 +38,51 @@ class TrackDef:
     sectors: tuple[float, float]  # sector 1|2 and 2|3 boundaries as a fraction of the lap
     heading_deg: float = 0.0  # direction of travel at the start line (0 = east, 90 = north)
     note: str = ""
+    path: tuple = ()  # traced centre line (x, y), y down, from the start line in driving order
+    marks: tuple = ()  # M(...) corners placed on the traced path
+
+
+@dataclass(frozen=True)
+class M:
+    """A named corner on a traced path: one apex point, or several for an S / chicane."""
+
+    name: str
+    number: str
+    apexes: tuple  # ((x, y), ...) in the trace's pixel coordinates
 
 
 TRACKS: dict[str, TrackDef] = {t.id: t for t in [
     TrackDef(
-        "nurburgring", "Nürburgring GP-Strecke", "Nürburgring", "Germany", 5148,
-        (
-            420.0,
-            C("Yokohama-S", 105, 20, "1"), 60.0, C("Yokohama-S", -40, 45, "2"),
-            150.0, C("Mercedes-Arena", 75, 40, "3"), 90.0, C("Mercedes-Arena", -110, 28, "4"),
-            260.0, C("Valvoline-Kurve", -60, 70, "5"),
-            180.0, C("Ford-Kurve", 75, 55, "6"),
-            520.0, C("Dunlop-Kehre", 170, 24, "7"),
-            380.0, C("Schumacher-S", -60, 120, "8"), 40.0, C("Schumacher-S", 25, 140, "9"),
-            250.0, C("Kumho-Kurve", 75, 70, "10"),
-            110.0, C("Bit-Kurve", -85, 38, "11"),
-            420.0, C("ADAC-Kurve", 70, 95, "12"),
-            330.0, C("NGK-Schikane", -65, 22, "13"), 30.0, C("NGK-Schikane", 70, 22, "14"),
-            110.0, C("Coca-Cola-Kurve", 115, 35, "15"),
-            300.0,
+        "nurburgring", "Nürburgring GP-Strecke", "Nürburgring", "Germany", 5148, (),
+        (0.33, 0.68),
+        # traced from the official GP-Strecke map
+        path=(
+            (532, 295), (470, 255), (415, 210), (398, 194), (380, 175), (369, 164), (373, 159),
+            (382, 158), (400, 162), (420, 169), (433, 170), (440, 164), (445, 150), (444, 132),
+            (440, 116), (432, 104), (422, 97), (411, 96), (403, 102), (400, 115), (400, 127),
+            (395, 132), (350, 132), (310, 131), (260, 122), (230, 118), (216, 120), (208, 128),
+            (203, 142), (197, 157), (191, 166), (183, 170), (174, 168), (164, 158), (148, 135),
+            (125, 105), (100, 85), (70, 70), (40, 56), (22, 45), (18, 36), (22, 30), (31, 29),
+            (45, 35), (75, 55), (110, 80), (132, 94), (145, 96), (165, 90), (185, 84),
+            (210, 85), (250, 90), (300, 97), (330, 103), (345, 106), (352, 101), (358, 86),
+            (365, 62), (373, 47), (382, 41), (392, 41), (405, 46), (450, 75), (500, 102),
+            (518, 115), (528, 130), (545, 165), (565, 210), (582, 248), (590, 260), (597, 258),
+            (604, 257), (610, 263), (625, 295), (638, 323), (642, 340), (637, 350), (628, 352),
+            (612, 346), (575, 320),
         ),
-        (0.33, 0.68), heading_deg=180,
+        marks=(
+            M("Yokohama-S", "1–2", ((370, 163), (437, 168))),
+            M("Mercedes-Arena", "3–4", ((415, 96), (399, 128))),
+            M("Valvoline-Kurve", "5", ((214, 121),)),
+            M("Ford-Kurve", "6", ((183, 170),)),
+            M("Dunlop-Kehre", "7", ((21, 33),)),
+            M("Schumacher-S", "8–9", ((144, 96), (185, 84))),
+            M("Kumho-Kurve", "10", ((350, 104),)),
+            M("Warsteiner-Kurve", "11", ((385, 41),)),
+            M("ADVAN-Bogen", "12", ((518, 115),)),
+            M("NGK-Schikane", "13–14", ((591, 260), (605, 257))),
+            M("Coca-Cola-Kurve", "15", ((636, 350),)),
+        ),
     ),
     TrackDef(
         "spa", "Circuit de Spa-Francorchamps", "Spa", "Belgium", 7004,
@@ -83,26 +108,38 @@ TRACKS: dict[str, TrackDef] = {t.id: t for t in [
         (0.27, 0.73), heading_deg=20,
     ),
     TrackDef(
-        "brno", "Automotodrom Brno", "Brno", "Czech Republic", 5403,
-        (
-            560.0,
-            C("Turn 1", 95, 70, "1"),
-            118.0, C("Turn 2", -60, 90, "2"),
-            131.0, C("Turn 3", 90, 30, "3"),
-            160.0, C("Turn 4", -45, 120, "4"),
-            83.0, C("Turn 5", 70, 60, "5"),
-            140.0, C("Turn 6", 80, 22, "6"),
-            511.0, C("Turn 7", -70, 140, "7"),
-            146.0, C("Turn 8", -85, 75, "8"),
-            199.0, C("Turn 9", 60, 50, "9"),
-            230.0, C("Turn 10", 90, 19, "10"),
-            205.0, C("Turn 11", -60, 85, "11"),
-            169.0, C("Turn 12", 55, 160, "12"),
-            451.0, C("Turn 13", 70, 90, "13"),
-            232.0, C("Turn 14", 70, 45, "14"),
-            500.0,
+        "brno", "Automotodrom Brno", "Brno", "Czech Republic", 5403, (),
+        (0.35, 0.70),
+        # traced from the official circuit map
+        path=(
+            (198, 248), (150, 226), (100, 205), (85, 198), (76, 188), (73, 175), (75, 160),
+            (82, 150), (95, 146), (106, 147), (118, 152), (132, 158), (145, 159), (200, 157),
+            (250, 155), (288, 152), (298, 147), (302, 138), (301, 125), (298, 112), (293, 98),
+            (291, 87), (294, 81), (302, 78), (350, 66), (400, 56), (425, 50), (436, 50),
+            (444, 56), (447, 66), (445, 82), (442, 98), (436, 104), (420, 106), (405, 106),
+            (396, 111), (392, 122), (397, 132), (410, 140), (430, 150), (447, 160), (455, 164),
+            (462, 159), (467, 147), (472, 136), (481, 130), (492, 132), (505, 150), (530, 192),
+            (555, 232), (578, 255), (585, 265), (582, 278), (572, 285), (558, 283), (530, 268),
+            (500, 249), (490, 247), (482, 253), (477, 266), (470, 276), (460, 279), (448, 276),
+            (420, 265), (370, 246), (320, 229), (310, 227), (302, 234), (296, 250), (290, 264),
+            (281, 273), (265, 276), (248, 271), (225, 261),
         ),
-        (0.35, 0.70), heading_deg=90,
+        marks=(
+            M("Turn 1", "1", ((74, 172),)),
+            M("Turn 2", "2", ((128, 156),)),
+            M("Turn 3", "3", ((301, 140),)),
+            M("Turn 4", "4", ((292, 85),)),
+            M("Turn 5", "5", ((442, 54),)),
+            M("Turn 6", "6", ((440, 102),)),
+            M("Turn 7", "7", ((393, 120),)),
+            M("Turn 8", "8", ((456, 163),)),
+            M("Turn 9", "9", ((483, 130),)),
+            M("Turn 10", "10", ((583, 274),)),
+            M("Turn 11", "11", ((488, 248),)),
+            M("Turn 12", "12", ((466, 278),)),
+            M("Turn 13", "13", ((308, 228),)),
+            M("Turn 14", "14", ((283, 272),)),
+        ),
     ),
 ]}
 
@@ -210,6 +247,10 @@ def _solve3(m: list[list[float]], r: list[float]) -> list[float]:
 @lru_cache(maxsize=None)
 def geometry(track_id: str) -> Geometry:
     t = TRACKS[track_id]
+    return _from_path(t) if t.path else _from_layout(t)
+
+
+def _from_layout(t: TrackDef) -> Geometry:
     layout = _scaled_layout(t)
     # One sample per metre.
     curv: list[float] = []
@@ -273,6 +314,11 @@ def geometry(track_id: str) -> Geometry:
             sum(abs(g[0].angle) for g in grp), tight[0].radius,
             float(first[1]), float(last[2]), (tight[1] + tight[2]) / 2,
         ))
+    return _finish(t, xs, ys, curv, race, corners)
+
+
+def _finish(t: TrackDef, xs, ys, curv, race, corners) -> Geometry:
+    n = len(xs)
     # Each corner owns the lap from halfway along the previous straight to halfway along the next.
     for i, c in enumerate(corners):
         prev_end = corners[i - 1].end - (n if i == 0 else 0)
@@ -288,9 +334,116 @@ def geometry(track_id: str) -> Geometry:
     return g
 
 
+def _spline(points: list[tuple[float, float]], per_seg: int = 24) -> list[tuple[float, float]]:
+    """Closed centripetal Catmull-Rom spline through the traced points."""
+    n = len(points)
+    out = []
+    for i in range(n):
+        p0, p1, p2, p3 = (points[(i + k) % n] for k in (-1, 0, 1, 2))
+
+        def tj(ti, a, b):
+            return ti + max(math.dist(a, b), 1e-6) ** 0.5
+
+        t0 = 0.0
+        t1 = tj(t0, p0, p1)
+        t2 = tj(t1, p1, p2)
+        t3 = tj(t2, p2, p3)
+        for k in range(per_seg):
+            u = t1 + (t2 - t1) * k / per_seg
+            pt = []
+            for d in range(2):
+                a1 = ((t1 - u) * p0[d] + (u - t0) * p1[d]) / (t1 - t0)
+                a2 = ((t2 - u) * p1[d] + (u - t1) * p2[d]) / (t2 - t1)
+                a3 = ((t3 - u) * p2[d] + (u - t2) * p3[d]) / (t3 - t2)
+                b1 = ((t2 - u) * a1 + (u - t0) * a2) / (t2 - t0)
+                b2 = ((t3 - u) * a2 + (u - t1) * a3) / (t3 - t1)
+                pt.append(((t2 - u) * b1 + (u - t1) * b2) / (t2 - t1))
+            out.append((pt[0], pt[1]))
+    return out
+
+
+def _smooth(vals: list[float], half: int, passes: int = 2) -> list[float]:
+    n = len(vals)
+    for _ in range(passes):
+        acc = [0.0]
+        for v in vals + vals[:2 * half + 1]:
+            acc.append(acc[-1] + v)
+        # circular moving average centred on each sample
+        vals = [(acc[i + 2 * half + 1] - acc[i]) / (2 * half + 1) for i in range(n)]
+        vals = vals[-half:] + vals[:-half]
+    return vals
+
+
+def _from_path(t: TrackDef) -> Geometry:
+    """Geometry from a traced centre line. The drawing follows the trace; the physics uses
+    its smoothed curvature (anything tighter than MIN_RADIUS is a tracing artefact)."""
+    dense = _spline(list(t.path))
+    seg = [math.dist(dense[i], dense[(i + 1) % len(dense)]) for i in range(len(dense))]
+    scale = t.length_m / sum(seg)
+    n = int(t.length_m)
+    xs, ys = [], []
+    j, run = 0, 0.0  # walk the dense polyline, one sample per metre
+    for i in range(n):
+        target = i / scale
+        while run + seg[j] < target:
+            run += seg[j]
+            j += 1
+        f = (target - run) / seg[j]
+        a, b = dense[j], dense[(j + 1) % len(dense)]
+        xs.append((a[0] + (b[0] - a[0]) * f) * scale)
+        ys.append((a[1] + (b[1] - a[1]) * f) * scale)
+
+    heading = [math.atan2(ys[(i + 1) % n] - ys[i], xs[(i + 1) % n] - xs[i]) for i in range(n)]
+    raw = [(heading[(i + 1) % n] - heading[i] + math.pi) % (2 * math.pi) - math.pi for i in range(n)]
+    curv = _smooth(raw, 4)
+    curv = [max(-1 / MIN_RADIUS, min(1 / MIN_RADIUS, v)) for v in curv]
+
+    def nearest(x: float, y: float) -> int:
+        x, y = x * scale, y * scale
+        return min(range(n), key=lambda i: (xs[i] - x) ** 2 + (ys[i] - y) ** 2)
+
+    def extent(a: int) -> tuple[int, int]:
+        sign = 1 if curv[a] > 0 else -1
+        thr = abs(curv[a]) * 0.4
+        lo = a
+        while a - lo < 120 and sign * curv[(lo - 1) % n] > thr:
+            lo -= 1
+        hi = a
+        while hi - a < 120 and sign * curv[(hi + 1) % n] > thr:
+            hi += 1
+        return lo, hi
+
+    race = [v * 0.5 for v in curv]  # gentle unmarked bends: the line straightens them
+    corners: list[CornerInfo] = []
+    for idx, mk in enumerate(t.marks):
+        parts = []
+        for x, y in mk.apexes:
+            a = nearest(x, y)
+            # snap to the curvature peak close to the traced apex
+            a = max(range(a - 25, a + 26), key=lambda i: abs(curv[i % n])) % n
+            lo, hi = extent(a)
+            radius = 1 / abs(curv[a])
+            theta = sum(curv[i % n] for i in range(lo, hi + 1))
+            half = min(abs(theta), math.pi) / 2
+            r_line = radius + TRACK_WIDTH / max(1 - math.cos(half), 0.05)
+            for i in range(lo, hi + 1):
+                race[i % n] = curv[i % n] * radius / r_line
+            parts.append((a, lo, hi, radius, theta))
+        tight = min(parts, key=lambda p: p[3])
+        corners.append(CornerInfo(
+            idx, mk.name, mk.number, "right" if parts[0][4] > 0 else "left",
+            round(sum(abs(math.degrees(p[4])) for p in parts)), float(round(tight[3])),
+            float(min(p[1] for p in parts)), float(max(p[2] for p in parts)), float(tight[0]),
+        ))
+    return _finish(t, xs, ys, curv, race, corners)
+
+
 def closure_report(track_id: str) -> str:
     """Diagnostics used while tuning layouts: how far the raw layout is from closing."""
     t = TRACKS[track_id]
+    if t.path:
+        g = geometry(track_id)
+        return f"{track_id}: traced, net turn {math.degrees(sum(g.curvature)):.0f}°"
     layout = _scaled_layout(t)
     heading = math.radians(-t.heading_deg)
     x = y = 0.0

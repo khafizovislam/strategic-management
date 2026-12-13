@@ -144,7 +144,7 @@ class TrackSetupScreen(Screen):
             w.text(f"Car: {p.power_hp} hp · {u.num(p.weight_kg)} kg. Change it on the vehicle screen.",
                    12, color=t.MUTED),
             start,
-            w.text("Layouts are simplified from public track maps: corner order and character match the "
+            w.text("Layouts are traced from public track maps: corner order and shape match the "
                    "real circuit, exact radii are approximate.", 11, color=t.SUBTLE),
             ft.Container(height=12),
         ], dy=0.05)

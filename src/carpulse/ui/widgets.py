@@ -343,17 +343,20 @@ class TrackMap:
                               paint=ft.Paint(color=t.TEXT, stroke_width=2, stroke_dash_pattern=[3, 3])))
 
         if numbers:
-            cx, cy = sum(geo.xs) / n, sum(geo.ys) / n
             for c in geo.corners:
                 if not c.number:
                     continue
-                ax, ay = geo.xs[int(c.apex)], geo.ys[int(c.apex)]
-                # push the label outward from the track's centre
-                vx, vy = ax - cx, ay - cy
-                d = max((vx * vx + vy * vy) ** 0.5, 1e-6)
+                a = int(c.apex)
+                ax, ay = geo.xs[a], geo.ys[a]
+                hx = geo.xs[(a + 4) % n] - geo.xs[a - 4]
+                hy = geo.ys[(a + 4) % n] - geo.ys[a - 4]
+                d = max((hx * hx + hy * hy) ** 0.5, 1e-6)
+                # outside of the corner: left of travel for a right-hander, right for a left
+                side = 1 if c.direction == "right" else -1
+                vx, vy = side * hy / d, -side * hx / d
                 lx, ly = self.px(ax, ay)
-                lx += vx / d * (stroke + 12)
-                ly += vy / d * (stroke + 12)
+                lx += vx * (stroke + 12)
+                ly += vy * (stroke + 12)
                 on = highlight == c.index
                 shapes.append(cv.Circle(lx, ly, 10, paint=ft.Paint(color=t.PRIMARY if on else "white")))
                 shapes.append(cv.Text(lx, ly, c.number.split("–")[0], alignment=ft.Alignment.CENTER,

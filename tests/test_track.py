@@ -81,7 +81,10 @@ def test_weak_corners_show_up_as_biggest_losses(track_id):
         s = analyze_session(sim.samples(), track_id, CAR, source="", driver="", car_label="")
         lost = {c.corner: c.lost_s for c in s.corners}
         top = set(sorted(lost, key=lost.get, reverse=True)[:len(sim.weak) + 2])
-        hits += len(sim.weak & top) / len(sim.weak)
+        # a slow exit also costs time on the following straight, which belongs to the
+        # next corner's section when two corners are close together
+        n = len(s.corners)
+        hits += sum(w in top or (w + 1) % n in top for w in sim.weak) / len(sim.weak)
     assert hits / 4 >= 0.6
 
 
